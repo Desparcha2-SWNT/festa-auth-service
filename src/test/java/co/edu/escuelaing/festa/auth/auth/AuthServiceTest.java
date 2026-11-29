@@ -51,6 +51,7 @@ class AuthServiceTest {
         var a = new Account(UUID.randomUUID(), crypto.blindIndex(email), crypto.encrypt(email), crypto.encrypt("Ana"), Role.USER);
         a.setPasswordHash(passwords.encode(password));
         when(accounts.findByEmailHash(eq(crypto.blindIndex(email)))).thenReturn(Optional.of(a));
+        when(accounts.findByEmailHashForUpdate(eq(crypto.blindIndex(email)))).thenReturn(Optional.of(a));
         return a;
     }
 
@@ -101,6 +102,15 @@ class AuthServiceTest {
         when(accounts.existsByEmailHash(any())).thenReturn(true);
         assertThatThrownBy(() -> service.register(new RegisterRequest("ana@escuelaing.edu.co", "clave1234", "Ana", "user", true)))
                 .extracting("code").isEqualTo("EMAIL_TAKEN");
+    }
+
+    @Test
+    void loginCuentaLosFallosConLaCuentaBloqueada() {
+        // Auditoría 2026-11-28: el login lee la cuenta con bloqueo de fila, así logins en paralelo no pierden fallos.
+        existing("ana@escuelaing.edu.co", "clave1234");
+        assertThatThrownBy(() -> service.login("ana@escuelaing.edu.co", "mala1234")).extracting("code").isEqualTo("INVALID_CREDENTIALS");
+        org.mockito.Mockito.verify(accounts).findByEmailHashForUpdate(any());
+        org.mockito.Mockito.verify(accounts, org.mockito.Mockito.never()).findByEmailHash(any());
     }
 
     @Test

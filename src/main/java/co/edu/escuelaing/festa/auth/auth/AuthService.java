@@ -91,7 +91,8 @@ public class AuthService {
     @Transactional(noRollbackFor = ApiException.class)
     public AuthResponse login(String rawEmail, String password) {
         String email = PiiCrypto.normalizeEmail(rawEmail);
-        Account account = accounts.findByEmailHash(crypto.blindIndex(email)).orElse(null);
+        // Bloquea la cuenta: el conteo de intentos fallidos no se pierde con logins en paralelo.
+        Account account = accounts.findByEmailHashForUpdate(crypto.blindIndex(email)).orElse(null);
         Instant now = clock.instant();
 
         if (account == null || account.getPasswordHash() == null) {
