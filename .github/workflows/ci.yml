@@ -78,6 +78,9 @@ jobs:
 
       # Análisis de SonarCloud desde el CI, con la cobertura de JaCoCo (target/site/jacoco/jacoco.xml).
       # Requiere SONAR_TOKEN (secreto de la organización) y el análisis automático apagado en el proyecto.
+      # SonarCloud ya no respeta sonar.sources ni sonar.tests (adivina qué es prueba): sin
+      # sonar.coverage.exclusions, un archivo de pruebas podía contar como código sin cubrir y tumbar
+      # la compuerta de cobertura de un PR.
       - name: Análisis de SonarCloud
         if: always() && hashFiles('target/site/jacoco/jacoco.xml') != ''
         env:
@@ -87,6 +90,7 @@ jobs:
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=desparcha2-swnt
           -Dsonar.projectKey=Desparcha2-SWNT_festa-auth-service
+          -Dsonar.coverage.exclusions=src/test/**
           -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
       - name: Publicar resultados de pruebas en el PR
